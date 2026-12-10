@@ -1,12 +1,12 @@
 # Patate par jour
 
-Mod pour **Minecraft Java**, de **26.1** à **26.4**, avec **NeoForge** et **Java 25**.
+Mod pour **Minecraft Java** de **26.1** à **26.4**, avec **NeoForge** ou **Fabric** et **Java 25**.
 
 ## Installation
 
-1. Installe [NeoForge](https://projects.neoforged.net/neoforged/neoforge) pour ta version de Minecraft.
-2. Mets le JAR correspondant dans le dossier `mods` du profil NeoForge.
-3. Lance ce profil. Pour un serveur dédié, ajoute le JAR côté serveur et sur chaque client.
+1. Installe [NeoForge](https://projects.neoforged.net/neoforged/neoforge) ou [Fabric Loader](https://fabricmc.net/use/installer/) pour ta version de Minecraft. Sur Fabric, ajoute aussi [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
+2. Mets le JAR de la bonne version **et** du bon chargeur dans le dossier `mods` du profil.
+3. Lance ce profil. Pour un serveur dédié, installe le même JAR et ses dépendances sur le serveur et chaque client.
 
 | Minecraft | NeoForge minimum | JAR |
 |---|---|---|
@@ -16,6 +16,17 @@ Mod pour **Minecraft Java**, de **26.1** à **26.4**, avec **NeoForge** et **Jav
 | 26.1.2 | 26.1.2.130 | `patateparjour-1.2.0-mc26.1.2.jar` |
 | 26.1.1 | 26.1.1.15-beta | `patateparjour-1.2.0-mc26.1.1.jar` |
 | 26.1 | 26.1.0.19-beta | `patateparjour-1.2.0-mc26.1.jar` |
+
+Pour **Fabric Loader 0.20.1** ou plus récent, prends le fichier `patateparjour-fabric-1.2.0-mc<version>.jar` correspondant.
+
+| Minecraft | Fabric API minimum |
+|---|---|
+| 26.4 | 0.169.3+26.4 |
+| 26.3 | 0.169.0+26.3 |
+| 26.2 | 0.161.1+26.2 |
+| 26.1.2 | 0.155.4+26.1.2 |
+| 26.1.1 | 0.145.4+26.1.1 |
+| 26.1 | 0.145.1+26.1 |
 
 ## Le défi
 
@@ -33,3 +44,5 @@ En cas d’échec, la ligne du jour passe en rouge et le défi se met en pause. 
 Avec un JDK 25, lance `.\gradlew.bat build` sur Windows ou `./gradlew build` sur Linux ou macOS. La compilation par défaut cible Minecraft 26.4 et écrit le JAR dans `build/libs/`.
 
 Pour une version antérieure, ajoute `-Pminecraft_version` avec la version souhaitée. Par exemple, `.\gradlew.bat "-Pminecraft_version=26.2" build` écrit le JAR dans `build/ports/26.2/libs/`.
+
+Pour Fabric, lance `.\gradlew.bat -p fabric "-Pminecraft_version=26.2" build` sur Windows ou `./gradlew -p fabric -Pminecraft_version=26.2 build` sur Linux ou macOS. Le JAR se trouve dans `fabric/build/26.2/libs/`. Omettre `-Pminecraft_version` cible Minecraft 26.4.

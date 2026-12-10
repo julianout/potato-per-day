@@ -7,8 +7,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class ChallengePackets {
     public static final int PAGE_SIZE = 6;
@@ -23,7 +21,7 @@ public final class ChallengePackets {
 
     public record Request(Action action, int day, int pageEnd, Optional<GlobalPos> depot)
             implements CustomPacketPayload {
-        static final Type<Request> TYPE = new Type<>(PatateParJour.id("request"));
+        public static final Type<Request> TYPE = new Type<>(PatateParJour.id("request"));
         static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC =
                 StreamCodec.ofMember(Request::encode, Request::decode);
 
@@ -102,15 +100,5 @@ public final class ChallengePackets {
         public Type<Snapshot> type() {
             return TYPE;
         }
-    }
-
-    static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2")
-                .playToClient(Snapshot.TYPE, Snapshot.CODEC)
-                .playToServer(Request.TYPE, Request.CODEC, (request, context) -> {
-                    if (context.player() instanceof ServerPlayer player) {
-                        ChallengeService.handle(player, request);
-                    }
-                });
     }
 }

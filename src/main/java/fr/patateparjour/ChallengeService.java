@@ -14,6 +14,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -22,9 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 final class ChallengeService {
     private static final long TICKS_PER_DAY = 24_000L;
@@ -39,8 +37,7 @@ final class ChallengeService {
         send(player, challenge, Mode.OPEN, Notice.NONE, Optional.ofNullable(depot), 0);
     }
 
-    static void tick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
+    static void tick(MinecraftServer server) {
         if (server.getTickCount() % 10 != 0 || server.getPlayerList().getPlayers().isEmpty()) {
             return;
         }
@@ -55,30 +52,29 @@ final class ChallengeService {
         }
     }
 
-    static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            MinecraftServer server = player.level().getServer();
-            ChallengeData data = ChallengeData.get(server);
-            String playerId = player.getUUID().toString();
-            Challenge challenge = data.find(playerId);
-            if (challenge == null) {
-                challenge = new Challenge();
-                data.put(playerId, challenge);
-            }
-            if (!challenge.starterDepotGiven()) {
-                InventoryAccess.give(player.getInventory(), new ItemStack(PatateParJour.DEPOT_ITEM.get()));
-                challenge.markStarterDepotGiven();
-                data.setDirty();
-                welcome(player, challenge.phase() == Challenge.Phase.READY);
-            }
-            if (challenge.phase() == Challenge.Phase.READY) {
-                return;
-            }
-            if (!advance(player, data, challenge, worldDay(server)) && challenge.phase() == Challenge.Phase.FAILED) {
-                notifyFailure(player, challenge);
-            }
-            send(player, challenge, Mode.UPDATE, Notice.NONE, Optional.empty(), 0);
+    static void login(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        ChallengeData data = ChallengeData.get(server);
+        String playerId = player.getUUID().toString();
+        Challenge challenge = data.find(playerId);
+        if (challenge == null) {
+            challenge = new Challenge();
+            data.put(playerId, challenge);
         }
+        if (!challenge.starterDepotGiven()) {
+            InventoryAccess.give(player.getInventory(),
+                    new ItemStack(BuiltInRegistries.ITEM.getValue(PatateParJour.DEPOT_ITEM)));
+            challenge.markStarterDepotGiven();
+            data.setDirty();
+            welcome(player, challenge.phase() == Challenge.Phase.READY);
+        }
+        if (challenge.phase() == Challenge.Phase.READY) {
+            return;
+        }
+        if (!advance(player, data, challenge, worldDay(server)) && challenge.phase() == Challenge.Phase.FAILED) {
+            notifyFailure(player, challenge);
+        }
+        send(player, challenge, Mode.UPDATE, Notice.NONE, Optional.empty(), 0);
     }
 
     private static void welcome(ServerPlayer player, boolean newChallenge) {
@@ -143,7 +139,7 @@ final class ChallengeService {
         if (depot == null || !depot.dimension().equals(player.level().dimension())
                 || !player.isWithinBlockInteractionRange(depot.pos(), 0)
                 || !player.level().hasChunkAt(depot.pos())
-                || !player.level().getBlockState(depot.pos()).is(PatateParJour.DEPOT.get())) {
+                || !player.level().getBlockState(depot.pos()).is(PatateParJour.DEPOT)) {
             return Notice.TOO_FAR;
         }
         int remaining = challenge.remaining().min(BigInteger.valueOf(Integer.MAX_VALUE)).intValueExact();
@@ -210,7 +206,7 @@ final class ChallengeService {
         }
         boolean metQuota = state == State.ACTIVE && challenge.remaining().signum() == 0;
         long dawnTick = state == State.ACTIVE ? challenge.deadline() * TICKS_PER_DAY : 0;
-        PacketDistributor.sendToPlayer(player, new Snapshot(mode, state, day, end, current.deposited(), current.quota(),
+        LoaderEntrypoint.send(player, new Snapshot(mode, state, day, end, current.deposited(), current.quota(),
                 dawnTick, metQuota, notice, depot, rows));
     }
 

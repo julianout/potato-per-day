@@ -11,16 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.ChatVisiblity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
-@EventBusSubscriber(modid = PatateParJour.ID, value = Dist.CLIENT)
 public final class ChallengeClient {
     private static final int GOLD = 0xffffce7b;
     private static final int GREEN = 0xffa4e394;
@@ -34,30 +25,16 @@ public final class ChallengeClient {
 
     private ChallengeClient() {}
 
-    @SubscribeEvent
-    public static void register(RegisterClientPayloadHandlersEvent event) {
-        event.register(Snapshot.TYPE, (snapshot, context) -> receive(snapshot));
-    }
-
-    @SubscribeEvent
-    public static void registerHud(RegisterGuiLayersEvent event) {
-        ClientGameAccess.registerHud(event, ChallengeClient::drawHud);
-    }
-
-    @SubscribeEvent
-    public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    static void disconnect() {
         progress = null;
         chatVisibleUntil = 0;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onChat(ClientChatReceivedEvent event) {
-        if (!(event instanceof ClientChatReceivedEvent.System system && system.isOverlay())) {
-            chatVisibleUntil = ClientGameAccess.guiTicks(Minecraft.getInstance()) + CHAT_FADE_TICKS;
-        }
+    static void onChat() {
+        chatVisibleUntil = ClientGameAccess.guiTicks(Minecraft.getInstance()) + CHAT_FADE_TICKS;
     }
 
-    private static void receive(Snapshot snapshot) {
+    static void receive(Snapshot snapshot) {
         progress = snapshot;
         Minecraft minecraft = Minecraft.getInstance();
         if (snapshot.mode() == Mode.OPEN) {
@@ -70,7 +47,7 @@ public final class ChallengeClient {
         }
     }
 
-    private static void drawHud(GuiGraphicsExtractor graphics) {
+    static void drawHud(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (progress == null || minecraft.level == null || minecraft.player == null || minecraft.player.isSpectator()
                 || ClientGameAccess.screen(minecraft) != null || ClientGameAccess.hudHidden(minecraft)) {

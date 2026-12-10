@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "patateparjour",
+  "version": "${mod_version}",
+  "name": "Potato per Day",
+  "description": "Deliver twice as many potatoes each Minecraft day.",
+  "license": "All Rights Reserved",
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/potato-per-day",
+    "sources": "https://github.com/julianout/potato-per-day"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.patateparjour.LoaderEntrypoint"],
+    "client": ["fr.patateparjour.client.LoaderClient"]
+  },
+  "accessWidener": "patateparjour.classtweaker",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "=${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

@@ -1,0 +1,80 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').getOrElse('26.4')
+def fabricApiVersions = [
+        '26.4'  : '0.169.3+26.4',
+        '26.3'  : '0.169.0+26.3',
+        '26.2'  : '0.161.1+26.2',
+        '26.1.2': '0.155.4+26.1.2',
+        '26.1.1': '0.145.4+26.1.1',
+        '26.1'  : '0.145.1+26.1'
+]
+def fabricApiVersion = fabricApiVersions[minecraftVersion]
+if (fabricApiVersion == null) {
+    throw new GradleException("Unsupported Minecraft version ${minecraftVersion}. Select one of ${fabricApiVersions.keySet()}.")
+}
+def loaderVersion = '0.20.1'
+def clientApi = minecraftVersion.startsWith('26.1') ? '26.1' : minecraftVersion == '26.4' ? '26.4' : '26.2'
+def screenApi = minecraftVersion == '26.4' ? '26.4' : '26.1'
+def legacyClock = minecraftVersion !in ['26.3', '26.4']
+def inventoryAndClockApi = legacyClock ? '26.1' : '26.3'
+
+def modProperties = new Properties()
+modProperties.load(new StringReader(providers.fileContents(layout.projectDirectory.file('../gradle.properties')).asText.get()))
+version = modProperties.mod_version
+group = 'fr.patateparjour'
+base.archivesName = "${modProperties.mod_id}-fabric"
+layout.buildDirectory.set(layout.projectDirectory.dir("build/${minecraftVersion}"))
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets.main.java.srcDirs('../src/main/java', "../src/compat/client/${clientApi}", "../src/compat/screen/${screenApi}",
+        "../src/compat/inventory/${inventoryAndClockApi}", "../src/compat/clock/${inventoryAndClockApi}/java",
+        "src/hud/${screenApi}")
+sourceSets.main.resources {
+    srcDir('../src/main/resources')
+    exclude('META-INF/neoforge.mods.toml')
+    if (legacyClock) {
+        srcDir('src/legacy/resources')
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+loom {
+    if (legacyClock) {
+        accessWidenerPath = file('src/legacy/resources/patateparjour.classtweaker')
+    }
+    runs.configureEach {
+        runDir "run/${minecraftVersion}/${name}"
+    }
+}
+
+tasks.named('jar', Jar) {
+    archiveClassifier = "mc${minecraftVersion}"
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def metadata = [
+        mod_version: version.toString(),
+        minecraft_version: minecraftVersion,
+        loader_version: loaderVersion,
+        fabric_api_version: fabricApiVersion
+]
+tasks.named('processResources') {
+    inputs.properties(metadata)
+    inputs.property('legacyClock', legacyClock)
+    filesMatching('fabric.mod.json') {
+        expand(metadata)
+        if (!legacyClock) {
+            filter { line -> line.contains('"accessWidener"') ? null : line }
+        }
+    }
+}

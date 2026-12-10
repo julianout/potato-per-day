@@ -24,7 +24,8 @@ def inventoryApi = minecraftVersion in ['26.3', '26.4'] ? '26.3' : '26.1'
 def clockApi = inventoryApi
 
 sourceSets.main.java.srcDirs("src/compat/client/${clientApi}", "src/compat/screen/${screenApi}",
-        "src/compat/inventory/${inventoryApi}", "src/compat/clock/${clockApi}/java")
+        "src/compat/inventory/${inventoryApi}", "src/compat/clock/${clockApi}/java",
+        'src/neoforge/java', "src/neoforge/hud/${screenApi}")
 if (clockApi == '26.1') {
     sourceSets.main.resources.srcDir('src/compat/clock/26.1/resources')
 }

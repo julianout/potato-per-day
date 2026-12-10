@@ -1,0 +1,6 @@
+classTweaker v1 official
+
+# Read the synchronized clock rate on Minecraft 26.1–26.2.
+accessible class net/minecraft/client/ClientClockManager$ClockInstance
+accessible method net/minecraft/client/ClientClockManager getInstance (Lnet/minecraft/core/Holder;)Lnet/minecraft/client/ClientClockManager$ClockInstance;
+accessible field net/minecraft/client/ClientClockManager$ClockInstance rate F

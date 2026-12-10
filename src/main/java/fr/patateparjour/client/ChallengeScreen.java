@@ -15,7 +15,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import static fr.patateparjour.PatateParJour.message;
 
@@ -79,7 +78,7 @@ final class ChallengeScreen extends ChallengeScreenBase {
     }
 
     private void request(Action action, int pageEnd) {
-        ClientPacketDistributor.sendToServer(new Request(action, snapshot.day(), pageEnd, depot));
+        LoaderClient.send(new Request(action, snapshot.day(), pageEnd, depot));
     }
 
     @Override
