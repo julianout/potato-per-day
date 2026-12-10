@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_barrel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "minecraft:barrel" }] }
+    },
+    "has_depot_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipes": "patateparjour:depot" }
+    }
+  },
+  "requirements": [["has_barrel", "has_depot_recipe"]],
+  "rewards": { "recipes": ["patateparjour:depot"] }
+}

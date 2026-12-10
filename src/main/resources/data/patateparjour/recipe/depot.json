@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:barrel",
+    "#minecraft:wooden_pressure_plates"
+  ],
+  "result": { "id": "patateparjour:depot" }
+}

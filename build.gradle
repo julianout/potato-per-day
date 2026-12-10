@@ -1,0 +1,82 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').getOrElse('26.4')
+def minecraftTargets = [
+        '26.4'  : ['26.4.0.3-beta', '26.5'],
+        '26.3'  : ['26.3.0.119', '26.4'],
+        '26.2'  : ['26.2.0.95', '26.3'],
+        '26.1.2': ['26.1.2.130', '26.2'],
+        '26.1.1': ['26.1.1.15-beta', '26.1.2'],
+        '26.1'  : ['26.1.0.19-beta', '26.1.1']
+]
+def target = minecraftTargets[minecraftVersion]
+if (target == null) {
+    throw new GradleException("Unsupported Minecraft version ${minecraftVersion}. Select one of ${minecraftTargets.keySet()}.")
+}
+def (neoForgeVersion, nextNeoForgeLine) = target
+def backport = minecraftVersion != '26.4'
+def clientApi = minecraftVersion.startsWith('26.1') ? '26.1' : backport ? '26.2' : '26.4'
+def screenApi = backport ? '26.1' : '26.4'
+def inventoryApi = minecraftVersion in ['26.3', '26.4'] ? '26.3' : '26.1'
+def clockApi = inventoryApi
+
+sourceSets.main.java.srcDirs("src/compat/client/${clientApi}", "src/compat/screen/${screenApi}",
+        "src/compat/inventory/${inventoryApi}", "src/compat/clock/${clockApi}/java")
+if (clockApi == '26.1') {
+    sourceSets.main.resources.srcDir('src/compat/clock/26.1/resources')
+}
+
+version = mod_version
+group = 'fr.patateparjour'
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+if (backport) {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build/ports/${minecraftVersion}"))
+    tasks.named('jar', Jar) {
+        archiveClassifier = "mc${minecraftVersion}"
+    }
+}
+
+neoForge {
+    version = neoForgeVersion
+    if (clockApi == '26.1') {
+        accessTransformers.from('src/compat/clock/26.1/resources/META-INF/accesstransformer.cfg')
+    }
+
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        if (backport) {
+            configureEach {
+                gameDirectory = project.file("run/${minecraftVersion}")
+            }
+        }
+    }
+
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def modMetadata = [
+        mod_version: mod_version,
+        minecraft_version: minecraftVersion,
+        neo_range: "[${neoForgeVersion},${nextNeoForgeLine})".toString()
+]
+tasks.named('processResources') {
+    inputs.properties(modMetadata)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(modMetadata)
+    }
+}
