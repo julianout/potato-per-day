@@ -1,6 +1,7 @@
 package fr.patateparjour;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -9,8 +10,22 @@ import java.util.List;
 final class Challenge {
     enum Phase { READY, ACTIVE, FAILED, STOPPED }
 
-    private static final Codec<Phase> PHASE_CODEC = Codec.STRING.xmap(Phase::valueOf, Phase::name);
-    private static final Codec<BigInteger> COUNT_CODEC = Codec.STRING.xmap(BigInteger::new, BigInteger::toString);
+    private static final Codec<Phase> PHASE_CODEC = Codec.STRING.comapFlatMap(name -> {
+        for (Phase phase : Phase.values()) {
+            if (phase.name().equals(name)) return DataResult.success(phase);
+        }
+        return DataResult.error(() -> "Unknown challenge phase");
+    }, Phase::name);
+
+    private static final Codec<BigInteger> COUNT_CODEC = Codec.STRING.comapFlatMap(value -> {
+        try {
+            BigInteger count = new BigInteger(value);
+            if (count.signum() >= 0) return DataResult.success(count);
+        } catch (NumberFormatException ignored) {
+            // Return an error through the codec so only this player's entry needs recovery.
+        }
+        return DataResult.error(() -> "Invalid potato count");
+    }, BigInteger::toString);
 
     record Result(BigInteger deposited, boolean passed) {
         static final Codec<Result> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -19,13 +34,26 @@ final class Challenge {
         ).apply(instance, Result::new));
     }
 
-    static final Codec<Challenge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    static final Codec<Challenge> CODEC = RecordCodecBuilder.<Challenge>create(instance -> instance.group(
             PHASE_CODEC.fieldOf("phase").forGetter(challenge -> challenge.phase),
             Codec.LONG.fieldOf("deadline").forGetter(challenge -> challenge.deadline),
             COUNT_CODEC.fieldOf("deposited").forGetter(challenge -> challenge.deposited),
             Result.CODEC.listOf().fieldOf("history").forGetter(challenge -> challenge.history),
             Codec.BOOL.optionalFieldOf("starter_depot_given", false).forGetter(Challenge::starterDepotGiven)
-    ).apply(instance, Challenge::new));
+    ).apply(instance, Challenge::new)).validate(Challenge::validate);
+
+    private DataResult<Challenge> validate() {
+        if (phase == Phase.READY && !history.isEmpty()) {
+            return DataResult.error(() -> "Unstarted challenge has a history");
+        }
+        if ((phase == Phase.FAILED || phase == Phase.STOPPED) && (history.isEmpty() || history.getLast().passed())) {
+            return DataResult.error(() -> "Missing failed day");
+        }
+        if (phase == Phase.ACTIVE ? remaining().signum() < 0 : deposited.signum() != 0) {
+            return DataResult.error(() -> "Unexpected current deposit");
+        }
+        return DataResult.success(this);
+    }
 
     private Phase phase;
     private long deadline;

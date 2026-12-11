@@ -59,7 +59,9 @@ final class ChallengeService {
         Challenge challenge = data.find(playerId);
         if (challenge == null) {
             challenge = new Challenge();
-            data.put(playerId, challenge);
+            if (data.put(playerId, challenge)) {
+                player.sendSystemMessage(PatateParJour.message("notice.recovered").withStyle(ChatFormatting.YELLOW));
+            }
         }
         if (!challenge.starterDepotGiven()) {
             InventoryAccess.give(player.getInventory(),
@@ -74,7 +76,8 @@ final class ChallengeService {
         if (!advance(player, data, challenge, worldDay(server)) && challenge.phase() == Challenge.Phase.FAILED) {
             notifyFailure(player, challenge);
         }
-        send(player, challenge, Mode.UPDATE, Notice.NONE, Optional.empty(), 0);
+        Mode mode = challenge.phase() == Challenge.Phase.FAILED ? Mode.FAILURE : Mode.UPDATE;
+        send(player, challenge, mode, Notice.NONE, Optional.empty(), 0);
     }
 
     private static void welcome(ServerPlayer player, boolean newChallenge) {
@@ -132,7 +135,8 @@ final class ChallengeService {
                 }
             }
         }
-        send(player, challenge, Mode.UPDATE, notice, Optional.empty(), pageEnd);
+        Mode mode = advanced && challenge.phase() == Challenge.Phase.FAILED ? Mode.FAILURE : Mode.UPDATE;
+        send(player, challenge, mode, notice, Optional.empty(), pageEnd);
     }
 
     private static Notice deposit(ServerPlayer player, ChallengeData data, Challenge challenge, GlobalPos depot) {

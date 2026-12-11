@@ -3,30 +3,28 @@ package fr.patateparjour.client;
 import fr.patateparjour.ChallengePackets.Mode;
 import fr.patateparjour.ChallengePackets.Snapshot;
 import fr.patateparjour.ChallengePackets.State;
-import fr.patateparjour.PatateParJour;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.ChatVisiblity;
 
-public final class ChallengeClient {
-    private static final int GOLD = 0xffffce7b;
-    private static final int GREEN = 0xffa4e394;
-    private static final int ORANGE = 0xffffaa55;
-    private static final int RED = 0xffffa4a0;
-    private static final int BRIGHT_RED = 0xffff6666;
-    private static final int CHAT_FADE_TICKS = 200;
+import static fr.patateparjour.PatateParJour.message;
+import static fr.patateparjour.client.JournalStyle.*;
 
+public final class ChallengeClient {
+    private static final int CHAT_FADE_TICKS = 200;
     private static Snapshot progress;
     private static int chatVisibleUntil;
+    private static boolean pendingFailure;
 
     private ChallengeClient() {}
 
     static void disconnect() {
         progress = null;
+        pendingFailure = false;
         chatVisibleUntil = 0;
     }
 
@@ -37,73 +35,88 @@ public final class ChallengeClient {
     static void receive(Snapshot snapshot) {
         progress = snapshot;
         Minecraft minecraft = Minecraft.getInstance();
+        if (snapshot.state() != State.FAILED) pendingFailure = false;
         if (snapshot.mode() == Mode.OPEN) {
+            pendingFailure = false;
             ClientGameAccess.setScreen(minecraft, new ChallengeScreen(snapshot, snapshot.depot()));
         } else if (ClientGameAccess.screen(minecraft) instanceof ChallengeScreen screen) {
+            pendingFailure = false;
             screen.update(snapshot);
-        } else if (snapshot.mode() == Mode.FAILURE && ClientGameAccess.screen(minecraft) == null
-                && minecraft.player != null && minecraft.player.isAlive()) {
-            ClientGameAccess.setScreen(minecraft, new ChallengeScreen(snapshot, Optional.empty()));
+        } else if (snapshot.mode() == Mode.FAILURE) {
+            pendingFailure = true;
         }
+    }
+
+    static void tick(Minecraft minecraft) {
+        if (!pendingFailure || ClientGameAccess.screen(minecraft) != null || minecraft.level == null
+                || minecraft.player == null || !minecraft.player.isAlive() || minecraft.player.isSpectator()) return;
+        pendingFailure = false;
+        ClientGameAccess.setScreen(minecraft, new ChallengeScreen(progress, Optional.empty()));
+    }
+
+    record Countdown(Component label, int color) {}
+
+    static Countdown countdown(Snapshot snapshot, ClientLevel level) {
+        long clockTick = level.getOverworldClockTime();
+        long remainingTicks = Math.max(0, snapshot.dawnTick() - clockTick);
+        double speed = (double) level.tickRateManager().tickrate() * OverworldClockAccess.rate(level);
+        if (speed <= 0 || !level.tickRateManager().runsNormally()) {
+            return new Countdown(message("hud.paused"), MUTED);
+        }
+        long seconds = (long) Math.ceil(remainingTicks / speed);
+        int color = snapshot.metQuota() ? GREEN
+                : seconds <= 10 ? (Math.floorMod(clockTick, 20L) < 10 ? 0xffff5656 : RED)
+                : seconds <= 30 ? 0xffffa04d : GOLD;
+        String timer = (seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") + (seconds % 60);
+        return new Countdown(message("hud.dawn", timer), color);
     }
 
     static void drawHud(GuiGraphicsExtractor graphics) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (progress == null || minecraft.level == null || minecraft.player == null || minecraft.player.isSpectator()
-                || ClientGameAccess.screen(minecraft) != null || ClientGameAccess.hudHidden(minecraft)) {
+        Minecraft mc = Minecraft.getInstance();
+        if (progress == null || mc.level == null || mc.player == null || mc.player.isSpectator()
+                || ClientGameAccess.screen(mc) != null || ClientGameAccess.hudHidden(mc)) {
             return;
         }
-        Component label;
-        int color;
-        if (progress.state() == State.ACTIVE) {
-            var level = minecraft.level;
-            long clockTick = level.getOverworldClockTime();
-            long remainingTicks = Math.max(0, progress.dawnTick() - clockTick);
-            double ticksPerSecond = level.tickRateManager().tickrate() * Math.max(OverworldClockAccess.rate(level), 0.01f);
-            long seconds = (long) Math.ceil(remainingTicks / ticksPerSecond);
-            color = countdownColor(seconds, clockTick);
-            String timer = (seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") + (seconds % 60);
-            int timerColor = color;
-            label = PatateParJour.message("hud.progress", progress.day(), progress.deposited(), progress.quota())
-                    .withStyle(ChatFormatting.WHITE)
-                    .append(Component.literal("  |  "))
-                    .append(PatateParJour.message("hud.dawn", timer)
-                            .withStyle(style -> style.withColor(timerColor & 0x00ffffff)));
-        } else if (progress.state() == State.FAILED) {
-            label = PatateParJour.message("hud.failed", progress.day());
-            color = RED;
-        } else {
-            return;
-        }
-        int halfWidth = (minecraft.font.width(label) + 1) / 2;
-        int center = graphics.guiWidth() / 2;
-        int y = graphics.guiHeight() - 82;
-        if (ClientGameAccess.guiTicks(minecraft) < chatVisibleUntil
-                && minecraft.options.chatVisibility().get() != ChatVisiblity.HIDDEN) {
-            double chatScale = minecraft.options.chatScale().get();
-            int chatRight = ChatComponent.getWidth(minecraft.options.chatWidth().get()) + 16;
-            int chatTop = graphics.guiHeight() - 40
-                    - (int) Math.ceil(ChatComponent.getHeight(minecraft.options.chatHeightUnfocused().get()) * chatScale);
-            if (center - halfWidth - 5 < chatRight && y + 11 > chatTop) {
-                if (chatRight + 2 * halfWidth + 12 < graphics.guiWidth()) {
-                    center = chatRight + halfWidth + 6;
+        boolean failed = progress.state() == State.FAILED;
+        if (!failed && progress.state() != State.ACTIVE) return;
+
+        var font = mc.font;
+        Component day = message("header.day", progress.day());
+        String amount = progress.deposited() + " / " + progress.quota();
+        Countdown clock = failed ? null : countdown(progress, mc.level);
+        Component label = failed ? message("hud.failed", progress.day()) : clock.label();
+        int width = failed ? font.width(label) + 32 : font.width(day) + font.width(amount) + font.width(label) + 72;
+        int x = (graphics.guiWidth() - width) / 2;
+        int y = graphics.guiHeight() - 88;
+        if (ClientGameAccess.guiTicks(mc) < chatVisibleUntil
+                && mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN) {
+            double chatScale = mc.options.chatScale().get();
+            int right = ChatComponent.getWidth(mc.options.chatWidth().get()) + 16;
+            int top = graphics.guiHeight() - 40
+                    - (int) Math.ceil(ChatComponent.getHeight(mc.options.chatHeightUnfocused().get()) * chatScale);
+            if (x < right && y + 21 > top) {
+                if (right + width + 6 < graphics.guiWidth()) {
+                    x = right + 3;
                 } else {
-                    y = Math.max(6, chatTop - 15);
+                    y = Math.max(4, top - 24);
                 }
             }
         }
-        graphics.fill(center - halfWidth - 5, y - 3, center + halfWidth + 5, y + 11, 0xbc211d22);
-        graphics.fill(center - halfWidth - 5, y - 3, center - halfWidth - 3, y + 11, color);
-        graphics.centeredText(minecraft.font, label, center, y, color);
-    }
 
-    private static int countdownColor(long seconds, long clockTick) {
-        if (progress.metQuota()) {
-            return GREEN;
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 20, 0xdd101c27);
+        if (failed) {
+            cross(graphics, x + 7, y + 7, RED);
+            graphics.text(font, label, x + 21, y + 7, RED);
+            return;
         }
-        if (seconds <= 10) {
-            return Math.floorMod(clockTick, 20L) < 10 ? BRIGHT_RED : RED;
-        }
-        return seconds <= 30 ? ORANGE : GOLD;
+        graphics.text(font, day, x + 8, y + 5, GOLD);
+        int icon = x + font.width(day) + 15;
+        graphics.item(POTATO, icon, y + 1);
+        graphics.text(font, amount, icon + 18, y + 5, progress.metQuota() ? GREEN : PAPER);
+        int timer = x + width - font.width(label) - 8;
+        graphics.fill(timer - 24, y + 4, timer - 23, y + 14, 0xff586373);
+        sun(graphics, timer - 16, y + 5, clock.color());
+        graphics.text(font, label, timer, y + 5, clock.color());
+        meter(graphics, x + 7, y + 16, width - 14, 2, progress, progress.metQuota() ? GREEN : GOLD);
     }
 }
