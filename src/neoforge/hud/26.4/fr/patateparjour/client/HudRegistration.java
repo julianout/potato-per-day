@@ -1,14 +1,19 @@
 package fr.patateparjour.client;
 
 import fr.patateparjour.PatateParJour;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 
-final class HudRegistration {
+@EventBusSubscriber(modid = PatateParJour.ID, value = Dist.CLIENT)
+public final class HudRegistration {
     private HudRegistration() {}
 
-    static void register(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.HOTBAR, PatateParJour.id("progress"),
+    @SubscribeEvent
+    public static void register(RegisterHudLayersEvent event) {
+        event.registerAbove(VanillaHudLayers.HOTBAR, PatateParJour.id("progress"),
                 ChallengeClient::drawHud);
     }
 }

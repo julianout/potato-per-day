@@ -24,18 +24,8 @@ final class JournalStyle {
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
     }
 
-    // Large counts in existing snapshots use the compact "2^n" or "~2^n" notation.
     static double fraction(Snapshot snapshot) {
-        if (snapshot.metQuota()) return 1;
-        String value = snapshot.deposited();
-        try {
-            int power = value.indexOf('^');
-            double count = power < 0 ? Double.parseDouble(value)
-                    : Math.scalb(1.0, Integer.parseInt(value.substring(power + 1)));
-            return Math.clamp(Math.scalb(count, 1 - snapshot.day()), 0.0, 1.0);
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
+        return RemainingPotatoes.progressFraction(snapshot.day(), snapshot.deposited(), snapshot.metQuota());
     }
 
     static void meter(GuiGraphicsExtractor g, int x, int y, int width, int height, Snapshot snapshot, int color) {

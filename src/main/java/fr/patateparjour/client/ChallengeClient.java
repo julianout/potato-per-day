@@ -6,18 +6,14 @@ import fr.patateparjour.ChallengePackets.State;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.ChatVisiblity;
 
 import static fr.patateparjour.PatateParJour.message;
 import static fr.patateparjour.client.JournalStyle.*;
 
 public final class ChallengeClient {
-    private static final int CHAT_FADE_TICKS = 200;
     private static Snapshot progress;
-    private static int chatVisibleUntil;
     private static boolean pendingFailure;
 
     private ChallengeClient() {}
@@ -25,11 +21,6 @@ public final class ChallengeClient {
     static void disconnect() {
         progress = null;
         pendingFailure = false;
-        chatVisibleUntil = 0;
-    }
-
-    static void onChat() {
-        chatVisibleUntil = ClientGameAccess.guiTicks(Minecraft.getInstance()) + CHAT_FADE_TICKS;
     }
 
     static void receive(Snapshot snapshot) {
@@ -86,22 +77,9 @@ public final class ChallengeClient {
         Countdown clock = failed ? null : countdown(progress, mc.level);
         Component label = failed ? message("hud.failed", progress.day()) : clock.label();
         int width = failed ? font.width(label) + 32 : font.width(day) + font.width(amount) + font.width(label) + 72;
-        int x = (graphics.guiWidth() - width) / 2;
-        int y = graphics.guiHeight() - 88;
-        if (ClientGameAccess.guiTicks(mc) < chatVisibleUntil
-                && mc.options.chatVisibility().get() != ChatVisiblity.HIDDEN) {
-            double chatScale = mc.options.chatScale().get();
-            int right = ChatComponent.getWidth(mc.options.chatWidth().get()) + 16;
-            int top = graphics.guiHeight() - 40
-                    - (int) Math.ceil(ChatComponent.getHeight(mc.options.chatHeightUnfocused().get()) * chatScale);
-            if (x < right && y + 21 > top) {
-                if (right + width + 6 < graphics.guiWidth()) {
-                    x = right + 3;
-                } else {
-                    y = Math.max(4, top - 24);
-                }
-            }
-        }
+        // A fixed anchor keeps this widget out of the default chat area, even when messages arrive or fade.
+        int x = 8;
+        int y = 8;
 
         graphics.fill(x + 1, y + 1, x + width - 1, y + 20, 0xdd101c27);
         if (failed) {

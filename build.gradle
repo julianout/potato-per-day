@@ -5,7 +5,7 @@ plugins {
 
 def minecraftVersion = providers.gradleProperty('minecraft_version').getOrElse('26.4')
 def minecraftTargets = [
-        '26.4'  : ['26.4.0.3-beta', '26.5'],
+        '26.4'  : ['26.4.0.25-beta', '26.5'],
         '26.3'  : ['26.3.0.119', '26.4'],
         '26.2'  : ['26.2.0.95', '26.3'],
         '26.1.2': ['26.1.2.130', '26.2'],
@@ -80,4 +80,26 @@ tasks.named('processResources') {
     filesMatching('META-INF/neoforge.mods.toml') {
         expand(modMetadata)
     }
+}
+
+
+// Deterministic checks that do not require a game client.
+sourceSets {
+    verification {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+tasks.register('checkPotatoCounts', JavaExec) {
+    classpath = sourceSets.verification.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'fr.patateparjour.client.RemainingPotatoesTest'
+}
+tasks.register('checkChallengeRetry', JavaExec) {
+    classpath = sourceSets.verification.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'fr.patateparjour.ChallengeRetryTest'
+}
+tasks.named('check') {
+    dependsOn('checkPotatoCounts', 'checkChallengeRetry')
 }

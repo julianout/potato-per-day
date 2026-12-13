@@ -17,8 +17,4 @@ final class ClientGameAccess {
     static boolean hudHidden(Minecraft minecraft) {
         return minecraft.gui.hud.isHidden();
     }
-
-    static int guiTicks(Minecraft minecraft) {
-        return minecraft.gui.hud.getGuiTicks();
-    }
 }

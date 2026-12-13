@@ -23,11 +23,12 @@ import static fr.patateparjour.client.JournalStyle.*;
 final class ChallengeScreen extends ChallengeScreenBase {
     private static final Identifier FARM = PatateParJour.id("textures/gui/farm.png");
     private static final int WIDTH = 304;
-    private static final int ROW_TOP = 88;
-    private static final int ROW_HEIGHT = 14;
+    private static final int ROW_TOP = 108;
+    private static final int ROW_HEIGHT = 12;
     private static final int PAGE_SIZE = ChallengePackets.PAGE_SIZE;
     private final Optional<GlobalPos> depot;
     private Snapshot snapshot;
+    private RemainingPotatoes remaining;
     private boolean confirmingRestart;
     private int x;
     private int y;
@@ -36,27 +37,29 @@ final class ChallengeScreen extends ChallengeScreenBase {
     ChallengeScreen(Snapshot snapshot, Optional<GlobalPos> depot) {
         super(message("title"));
         this.snapshot = snapshot;
+        this.remaining = RemainingPotatoes.calculate(snapshot.day(), snapshot.deposited(), snapshot.metQuota());
         this.depot = depot;
     }
 
     void update(Snapshot snapshot) {
         this.snapshot = snapshot;
+        this.remaining = RemainingPotatoes.calculate(snapshot.day(), snapshot.deposited(), snapshot.metQuota());
         confirmingRestart = false;
         rebuildWidgets();
     }
 
     @Override
     protected void init() {
-        panelHeight = snapshot.state() == State.READY ? 176 : ROW_TOP + ROW_HEIGHT * snapshot.rows().size() + 52;
+        panelHeight = snapshot.state() == State.READY ? 176 : ROW_TOP + ROW_HEIGHT * PAGE_SIZE + 50;
         x = (width - WIDTH) / 2;
         y = (height - panelHeight) / 2;
         if (snapshot.day() > PAGE_SIZE) {
             int earlier = (snapshot.pageEnd() - 1) / PAGE_SIZE * PAGE_SIZE;
-            Control back = addRenderableWidget(new Control(x + 214, y + 69, 18, 16, Component.literal("<"),
+            Control back = addRenderableWidget(new Control(x + 214, y + 89, 18, 16, Component.literal("<"),
                     Tone.SECONDARY, button -> request(Action.PAGE, earlier)));
             back.setTooltip(Tooltip.create(message("page.earlier")));
             back.active = earlier > 0;
-            Control next = addRenderableWidget(new Control(x + 274, y + 69, 18, 16, Component.literal(">"),
+            Control next = addRenderableWidget(new Control(x + 274, y + 89, 18, 16, Component.literal(">"),
                     Tone.SECONDARY, button -> request(Action.PAGE, snapshot.pageEnd() + PAGE_SIZE)));
             next.setTooltip(Tooltip.create(message("page.later")));
             next.active = snapshot.pageEnd() < snapshot.day();
@@ -162,14 +165,20 @@ final class ChallengeScreen extends ChallengeScreenBase {
         if (active) sun(g, right - 16, y + 48, color);
         g.text(font, status, right, y + 48, color);
         meter(g, x + 12, y + 61, WIDTH - 24, 5, snapshot, accent);
+        g.text(font, message(active ? "summary.remaining" : "summary.missing", remaining.potatoes()),
+                x + 12, y + 70, accent, false);
+        Component stacks = remaining.loose() > 0
+                ? message("summary.stacks_loose", remaining.stacks(), remaining.loose())
+                : message("summary.stacks", remaining.stacks());
+        g.text(font, stacks, x + 12, y + 80, MUTED, false);
     }
 
     private void drawHistory(GuiGraphicsExtractor g) {
-        g.text(font, message("journal"), x + 12, y + 73, MUTED, false);
+        g.text(font, message("journal"), x + 12, y + 93, MUTED, false);
         if (snapshot.day() > PAGE_SIZE) {
             int page = 1 + (snapshot.pageEnd() - 1) / PAGE_SIZE;
             int pages = 1 + (snapshot.day() - 1) / PAGE_SIZE;
-            g.centeredText(font, page + " / " + pages, x + 253, y + 73, MUTED);
+            g.centeredText(font, page + " / " + pages, x + 253, y + 93, MUTED);
         }
 
         int top = y + ROW_TOP;
@@ -181,15 +190,15 @@ final class ChallengeScreen extends ChallengeScreenBase {
             int background = failed ? 0xff522d37 : success ? 0xff213d39 : 0xff433928;
             Component result = message(failed ? "result.failed" : !today ? "result.passed"
                     : success ? "result.met" : "result.today");
-            g.fill(x + 12, top, x + 292, top + 13, background);
-            g.fill(x + 12, top, x + 14, top + 13, accent);
-            g.text(font, message("header.day", row.day()), x + 22, top + 3, PAPER, false);
+            g.fill(x + 12, top, x + 292, top + ROW_HEIGHT - 1, background);
+            g.fill(x + 12, top, x + 14, top + ROW_HEIGHT - 1, accent);
+            g.text(font, message("header.day", row.day()), x + 22, top + 2, PAPER, false);
             String counts = row.deposited() + " / " + row.quota();
-            g.text(font, counts, x + 142 - font.width(counts) / 2, top + 3, PAPER, false);
-            if (failed) cross(g, x + 211, top + 3, accent);
-            else if (success) checkmark(g, x + 211, top + 3, accent);
-            else g.fill(x + 213, top + 5, x + 218, top + 9, accent);
-            g.text(font, result, x + 226, top + 3, accent, false);
+            g.text(font, counts, x + 142 - font.width(counts) / 2, top + 2, PAPER, false);
+            if (failed) cross(g, x + 211, top + 2, accent);
+            else if (success) checkmark(g, x + 211, top + 2, accent);
+            else g.fill(x + 213, top + 4, x + 218, top + 8, accent);
+            g.text(font, result, x + 226, top + 2, accent, false);
             top += ROW_HEIGHT;
         }
     }

@@ -114,7 +114,17 @@ final class Challenge {
         resume(worldDay);
     }
 
-    void resume(long worldDay) {
+    boolean retry(long worldDay) {
+        if (phase != Phase.FAILED) {
+            return false;
+        }
+        // While failed, the last history row represents the current day, not a completed one.
+        history.removeLast();
+        resume(worldDay);
+        return true;
+    }
+
+    private void resume(long worldDay) {
         phase = Phase.ACTIVE;
         deadline = worldDay + 1;
     }

@@ -1,8 +1,116 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
   "textures": {
-    "bottom": "minecraft:block/barrel_bottom",
-    "side": "minecraft:block/barrel_side",
-    "top": "minecraft:block/hay_block_top"
-  }
+    "particle": "minecraft:block/composter_side",
+    "slats": "minecraft:block/composter_side",
+    "rim": "minecraft:block/composter_top",
+    "post": "minecraft:block/stripped_oak_log",
+    "end": "minecraft:block/stripped_oak_log_top",
+    "wood": "minecraft:block/spruce_planks",
+    "inside": "minecraft:block/composter_bottom",
+    "potato": "patateparjour:block/depot_potato"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0], "to": [16, 14, 16],
+      "faces": {
+        "down": { "texture": "#wood", "cullface": "down" },
+        "up":   { "texture": "#inside", "cullface": "up" }
+      }
+    },
+    {
+      "from": [1.5, 14, 1], "to": [9.5, 14.25, 9],
+      "faces": {
+        "up": { "texture": "#potato", "uv": [0, 0, 16, 16], "rotation": 90, "cullface": "up" }
+      }
+    },
+    {
+      "from": [7, 14, 1.5], "to": [15, 14.5, 9.5],
+      "faces": {
+        "up": { "texture": "#potato", "uv": [0, 0, 16, 16], "rotation": 180, "cullface": "up" }
+      }
+    },
+    {
+      "from": [1, 14, 6.5], "to": [9, 14.75, 14.5],
+      "faces": {
+        "up": { "texture": "#potato", "uv": [0, 0, 16, 16], "cullface": "up" }
+      }
+    },
+    {
+      "from": [6.5, 14, 7], "to": [14.5, 15, 15],
+      "faces": {
+        "up": { "texture": "#potato", "uv": [0, 0, 16, 16], "rotation": 270, "cullface": "up" }
+      }
+    },
+    {
+      "from": [3, 14, 2.5], "to": [13, 15.5, 12.5],
+      "faces": {
+        "up": { "texture": "#potato", "uv": [0, 0, 16, 16], "cullface": "up" }
+      }
+    },
+    {
+      "from": [0, 0, 0], "to": [2, 16, 2],
+      "faces": {
+        "up":    { "texture": "#end", "cullface": "up" },
+        "north": { "texture": "#post", "cullface": "north" },
+        "west":  { "texture": "#post", "cullface": "west" }
+      }
+    },
+    {
+      "from": [14, 0, 0], "to": [16, 16, 2],
+      "faces": {
+        "up":    { "texture": "#end", "cullface": "up" },
+        "north": { "texture": "#post", "cullface": "north" },
+        "east":  { "texture": "#post", "cullface": "east" }
+      }
+    },
+    {
+      "from": [0, 0, 14], "to": [2, 16, 16],
+      "faces": {
+        "up":    { "texture": "#end", "cullface": "up" },
+        "south": { "texture": "#post", "cullface": "south" },
+        "west":  { "texture": "#post", "cullface": "west" }
+      }
+    },
+    {
+      "from": [14, 0, 14], "to": [16, 16, 16],
+      "faces": {
+        "up":    { "texture": "#end", "cullface": "up" },
+        "south": { "texture": "#post", "cullface": "south" },
+        "east":  { "texture": "#post", "cullface": "east" }
+      }
+    },
+    {
+      "from": [2, 0, 0], "to": [14, 16, 2],
+      "faces": {
+        "up":    { "texture": "#rim", "cullface": "up" },
+        "north": { "texture": "#slats", "cullface": "north" },
+        "south": { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [2, 0, 14], "to": [14, 16, 16],
+      "faces": {
+        "up":    { "texture": "#rim", "cullface": "up" },
+        "south": { "texture": "#slats", "cullface": "south" },
+        "north": { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [0, 0, 2], "to": [2, 16, 14],
+      "faces": {
+        "up":   { "texture": "#rim", "cullface": "up" },
+        "west": { "texture": "#slats", "cullface": "west" },
+        "east": { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [14, 0, 2], "to": [16, 16, 14],
+      "faces": {
+        "up":   { "texture": "#rim", "cullface": "up" },
+        "east": { "texture": "#slats", "cullface": "east" },
+        "west": { "texture": "#wood" }
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 # Patate par jour
 
-Version **1.2.1** pour **Minecraft Java** de **26.1** à **26.4**, avec **NeoForge** ou **Fabric** et **Java 25**.
+Version **1.2.5** pour **Minecraft Java** de **26.1** à **26.4**, avec **NeoForge** ou **Fabric** et **Java 25**.
 
 ## Installation
 
@@ -10,14 +10,14 @@ Version **1.2.1** pour **Minecraft Java** de **26.1** à **26.4**, avec **NeoFor
 
 | Minecraft | NeoForge minimum | JAR |
 |---|---|---|
-| 26.4 | 26.4.0.3-beta | `patateparjour-1.2.1.jar` |
-| 26.3 | 26.3.0.119 | `patateparjour-1.2.1-mc26.3.jar` |
-| 26.2 | 26.2.0.95 | `patateparjour-1.2.1-mc26.2.jar` |
-| 26.1.2 | 26.1.2.130 | `patateparjour-1.2.1-mc26.1.2.jar` |
-| 26.1.1 | 26.1.1.15-beta | `patateparjour-1.2.1-mc26.1.1.jar` |
-| 26.1 | 26.1.0.19-beta | `patateparjour-1.2.1-mc26.1.jar` |
+| 26.4 | 26.4.0.25-beta | `patateparjour-1.2.5.jar` |
+| 26.3 | 26.3.0.119 | `patateparjour-1.2.5-mc26.3.jar` |
+| 26.2 | 26.2.0.95 | `patateparjour-1.2.5-mc26.2.jar` |
+| 26.1.2 | 26.1.2.130 | `patateparjour-1.2.5-mc26.1.2.jar` |
+| 26.1.1 | 26.1.1.15-beta | `patateparjour-1.2.5-mc26.1.1.jar` |
+| 26.1 | 26.1.0.19-beta | `patateparjour-1.2.5-mc26.1.jar` |
 
-Pour **Fabric Loader 0.20.1** ou plus récent, prends le fichier `patateparjour-fabric-1.2.1-mc<version>.jar` correspondant.
+Pour **Fabric Loader 0.20.1** ou plus récent, prends le fichier `patateparjour-fabric-1.2.5-mc<version>.jar` correspondant.
 
 | Minecraft | Fabric API minimum |
 |---|---|
@@ -31,7 +31,7 @@ Pour **Fabric Loader 0.20.1** ou plus récent, prends le fichier `patateparjour-
 ## Le défi
 
 1. Récupère le **dépôt à patates** offert à ta première connexion dans le monde. Si tu en veux un autre, assemble un tonneau et une plaque de pression en bois.
-2. Pose le dépôt, fais un clic droit et clique sur **Commencer**.
+2. Pose le dépôt, une caisse en bois remplie de pommes de terre. Fais un clic droit dessus et clique sur **Commencer**.
 3. Ramasse des pommes de terre crues. Au dépôt, clique sur **Déposer les patates**. Tu peux déposer dès le début du jour et en plusieurs fois. Seules les patates nécessaires au quota du jour sont prélevées dans ton inventaire.
 4. Le quota **double chaque jour**. Dépose 1 patate le premier jour, puis 2, 4, 8, 16… La validation se fait à l’aube de l’Overworld. Dormir jusqu’au matin déclenche donc la validation.
 
@@ -39,11 +39,11 @@ Pour **Fabric Loader 0.20.1** ou plus récent, prends le fichier `patateparjour-
 
 Le message d’accueil explique comment poser le dépôt et contient un lien vers le journal. Ouvre-le à tout moment avec `/patates` ou `/potatoes`. Le jeu affiche les textes en français ou en anglais selon la langue choisie.
 
-Le journal et la barre au-dessus de l’inventaire indiquent le jour, les patates livrées et le temps avant l’aube. Si le quota reste incomplet, le compte à rebours passe à l’orange à 30 secondes et clignote en rouge à 10 secondes. Quand le temps est suspendu, le compteur affiche **Temps en pause**.
+Le journal et la barre fixe en haut à gauche indiquent le jour, les patates livrées et le temps avant l’aube. Si le quota reste incomplet, le compte à rebours passe à l’orange à 30 secondes et clignote en rouge à 10 secondes. Quand le temps est suspendu, le compteur affiche **Temps en pause**. Le journal affiche aussi les patates restantes et leur équivalent en stacks de 64, avec les patates en vrac.
 
 Un jour manqué reste visible en rouge avec une croix. Le défi se met en pause et le journal propose un choix. Si l’inventaire est ouvert à ce moment-là, le journal attend sa fermeture.
 
-- **Continuer** lance le jour suivant avec le quota doublé et une nouvelle échéance à l’aube.
+- Depuis la version 1.2.3, **Réessayer** rejoue le jour raté avec le même quota, un compteur remis à zéro et une nouvelle échéance à l’aube. Les jours déjà réussis restent dans le journal.
 - **Arrêter** conserve l’historique. Pour repartir de zéro, choisis **Recommencer au jour 1** puis confirme avec **Effacer**. **Annuler** préserve l’historique.
 
 ## Sauvegardes

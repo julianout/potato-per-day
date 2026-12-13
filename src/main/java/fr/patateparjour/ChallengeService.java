@@ -115,8 +115,7 @@ final class ChallengeService {
                         }
                     }
                     case CONTINUE -> {
-                        if (challenge.phase() == Challenge.Phase.FAILED) {
-                            challenge.resume(worldDay);
+                        if (challenge.retry(worldDay)) {
                             data.setDirty();
                         }
                     }
